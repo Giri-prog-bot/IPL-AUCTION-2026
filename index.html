@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>IPL Auction</title><style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f6fb;--surface:#fff;--text:#14213d;--muted:#5b6785;--a:#1565d8;--b:#f26b1d;--line:#d9dfec;--gold:#c99100;--ok:#1b9e4b;--bad:#d63b3b}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c1220;--surface:#16203a;--text:#eef2ff;--muted:#9aa7c7;--a:#4d94ff;--b:#ff8a45;--line:#2a3658;--gold:#ffd24a;--ok:#4cd084;--bad:#ff6b6b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:14px}h1{font-size:24px;text-align:center;margin:6px 0 2px}.sub{text-align:center;color:var(--muted);margin:0 0 14px;font-size:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input[type=text],select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--a);color:#fff;font-weight:800;font-size:17px;margin-top:8px}
+.btn.alt{background:var(--b)}.btn.ok{background:var(--ok)}.btn.ghost{background:none;border:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:600;padding:10px}
+.btn:disabled{opacity:.35}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chk{display:flex;gap:8px;align-items:center;margin:10px 0;font-size:15px}.chk input{width:20px;height:20px}
+.code{font-size:44px;font-weight:900;letter-spacing:8px;text-align:center;color:var(--gold)}.note{font-size:13px;color:var(--muted);text-align:center;margin:6px 0;line-height:1.4}
+.warn{border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:10px;text-align:center;font-size:14px;margin-bottom:10px}
+.top{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;text-align:center}
+.top div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px}.top b{display:block;font-size:17px}.top small{font-size:11px;color:var(--muted)}
+.lot{text-align:center}.lot .set{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.lot .nm{font-size:26px;font-weight:900;margin:4px 0}.tag{display:inline-block;background:var(--line);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700;margin:2px}
+.price{font-size:42px;font-weight:900;color:var(--gold);margin:6px 0 0}.lead{font-size:15px;min-height:22px;font-weight:700}
+.tm{font-size:15px;color:var(--muted)}.tm b{color:var(--text)}
+.res{font-size:22px;font-weight:900;margin:8px 0}.res.s{color:var(--ok)}.res.u{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 4px;border-top:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:600;border:0}td.r,th.r{text-align:right}
+tr.me td{color:var(--a);font-weight:800}tr.ld td{background:rgba(201,145,0,.15)}
+.log div{font-size:13px;padding:3px 0;color:var(--muted)}.sq div{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;border-top:1px solid var(--line)}
+.win{text-align:center;font-size:24px;font-weight:900;margin:8px 0}
+</style></head><body><div class="wrap" id="app"></div><script>
+var app=document.getElementById("app"),me=JSON.parse(sessionStorage.getItem("ipl")||"null"),st=null,key="",at=0,err="",tmp={name:"",code:"",n:4,bots:true,target:11};
+var RN={B:"Batter",W:"Keeper",A:"All-rounder",P:"Fast bowler",S:"Spinner"};
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function cr(l){return "₹"+(l/100).toFixed(2).replace(/\.?0+$/,"")+" cr"}
+function api(p,b){return fetch(p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json()})}
+function enter(o){if(o.err){err=o.err;render();return}me={code:o.code,pid:o.pid};sessionStorage.setItem("ipl",JSON.stringify(me));err="";poll()}
+function poll(){if(!me)return;api("/api/state?code="+me.code+"&pid="+me.pid).then(set).catch(function(){err="Connection lost, retrying…";render()})}
+function set(s){if(s.err){me=null;st=null;sessionStorage.removeItem("ipl");err=s.err;key="";render();return}
+  at=Date.now();var c=JSON.parse(JSON.stringify(s));if(c.lot)c.lot.left=0;var k=JSON.stringify(c);st=s;if(k!==key||err){key=k;err="";render()}}
+setInterval(poll,600);
+setInterval(function(){var e=document.getElementById("tm");if(e&&st&&st.lot)e.textContent=st.lot.res?"":Math.max(0,Math.ceil((st.lot.left-(Date.now()-at))/1000))+"s"},200);
+function act(p){api("/api/"+p,{code:me.code,pid:me.pid}).then(function(s){if(s.err&&p==="start"){err=s.err;render()}else set(s)})}
+function render(){var h;if(!me||!st)h=menu();else if(st.ph==="lobby")h=lobby();else if(st.ph==="end")h=end();else h=auction();app.innerHTML=(err?'<div class="warn">'+esc(err)+'</div>':'')+h;bind()}
+function menu(){var o="";for(var i=2;i<=10;i++)o+='<option'+(i===tmp.n?' selected':'')+'>'+i+'</option>';
+ return '<h1>🏏 IPL AUCTION</h1><p class="sub">Short auction · 100 crore purse · 2026 squads</p><div class="box"><label>Your name</label><input type="text" id="nm" maxlength="14" value="'+esc(tmp.name)+'" placeholder="e.g. Rayhaan">'+
+ '<div class="row"><div><label>Total teams</label><select id="nt">'+o+'</select></div><div><label>Squad size</label><select id="tg"><option'+(tmp.target===11?' selected':'')+'>11</option><option'+(tmp.target===13?' selected':'')+'>13</option><option'+(tmp.target===15?' selected':'')+'>15</option></select></div></div>'+
+ '<label class="chk"><input type="checkbox" id="bt"'+(tmp.bots?' checked':'')+'> Fill empty teams with AI bots</label><button class="btn" id="mk">Create auction</button></div>'+
+ '<div class="box"><label>Join with a code</label><div class="row"><input type="text" id="cd" maxlength="4" value="'+esc(tmp.code)+'" placeholder="ABCD" style="text-transform:uppercase"><button class="btn alt" id="jn" style="margin:0">Join</button></div></div>'}
+function lobby(){var h='<h1>🏏 IPL AUCTION</h1><div class="box"><div class="note">Friends join with this code</div><div class="code">'+esc(st.code)+'</div><p class="note">'+st.cfg.n+' teams · '+st.cfg.target+' players each · AI bots '+(st.cfg.bots?'ON':'OFF')+'</p></div><div class="box"><b>Players joined</b>';
+ st.names.forEach(function(n,i){h+='<div>'+(i+1)+'. '+esc(n)+(i===st.you?' (you)':'')+(i===0?' 👑':'')+'</div>'});
+ h+='</div>';h+=st.you===0?'<button class="btn ok" id="go">Start auction</button>':'<p class="note">Waiting for the host to start…</p>';return h}
+function auction(){var s=st,l=s.lot,t=s.teams[s.you],h='<div class="top"><div><small>Team</small><b>'+esc(t.code)+'</b></div><div><small>Purse</small><b>'+cr(s.purse)+'</b></div><div><small>Squad</small><b>'+t.count+'/'+s.target+'</b></div></div>';
+ if(!l)h+='<div class="box lot"><div class="note">Next player…</div></div>';
+ else{h+='<div class="box lot"><div class="set">'+esc(s.setName)+' · '+l.pos+'/'+l.of+'</div><div class="nm">'+esc(l.name)+'</div><span class="tag">'+esc(l.t)+'</span><span class="tag">'+RN[l.r]+'</span><span class="tag">Rating '+l.v+'</span><span class="tag">Base '+cr(l.b)+'</span>'+
+  '<div class="price">'+cr(l.price)+'</div><div class="lead">'+(l.res?'':l.leader>=0?(l.leader===s.you?'👑 You lead!':'Leading: '+esc(s.teams[l.leader].code)+(s.teams[l.leader].owner?' ('+esc(s.teams[l.leader].owner)+')':'')):'No bids yet')+'</div><div class="tm">⏱ <b id="tm"></b></div>';
+  if(l.res)h+='<div class="res '+(l.res.sold?'s':'u')+'">'+(l.res.sold?'SOLD to '+esc(s.teams[l.res.t].code)+' for '+cr(l.res.price):'UNSOLD')+'</div>';
+  else{h+='<div class="row"><button class="btn ok" id="bid"'+(l.can?'':' disabled')+'>BID '+cr(l.np)+'</button><button class="btn ghost" id="pas"'+(l.passed||l.leader===s.you?' disabled':'')+' style="margin-top:8px">'+(l.passed?'Passed ✓':'Pass')+'</button></div>'}
+  if(s.setLeft>0)h+='<button class="btn ghost" id="skp"'+(s.voted?' disabled':'')+'>⏭ Skip rest of this set ('+s.votes+'/'+s.need+')</button>';h+='</div>'}
+ h+='<div class="box"><table><tr><th>Team</th><th class="r">Purse</th><th class="r">Squad</th></tr>';
+ s.teams.forEach(function(x){h+='<tr class="'+(x.ix===s.you?'me ':'')+(l&&!l.res&&l.leader===x.ix?'ld':'')+'"><td>'+esc(x.code)+' <small>'+(x.bot?'AI':esc(x.owner))+'</small></td><td class="r">'+cr(x.purse)+'</td><td class="r">'+x.count+'</td></tr>'});
+ h+='</table></div><div class="box log">';s.log.forEach(function(x){h+='<div>'+esc(x)+'</div>'});h+=s.log.length?'':'<div>Auction starting…</div>';h+='</div>';
+ h+='<div class="box sq"><b>My squad</b>';s.mine.forEach(function(p){h+='<div><span>'+esc(p.n)+' <small>'+RN[p.r]+'</small></span><span>'+cr(p.pr)+'</span></div>'});h+=s.mine.length?'':'<div>No players yet</div>';return h+'</div>'}
+function end(){var s=st,h='<h1>🏆 Auction Over</h1><div class="win">🎉 '+esc(s.res[0].owner||s.res[0].code+' (AI)')+' — '+esc(s.res[0].code)+' wins!</div><p class="note">Score = total rating of the squad</p>';
+ s.res.forEach(function(t,i){h+='<div class="box sq"><b>'+(i+1)+'. '+esc(t.code)+' '+(t.bot?'(AI)':esc(t.owner))+' — '+t.score+' pts</b> <small>left '+cr(t.purse)+'</small>';t.squad.forEach(function(p){h+='<div><span>'+esc(p.n)+' <small>'+RN[p.r]+' · '+p.v+'</small></span><span>'+cr(p.pr)+'</span></div>'});h+='</div>'});
+ return h+(s.you===0?'<button class="btn" id="ag">Play again</button>':'<p class="note">Host can start a new auction.</p>')}
+function bind(){var $=function(i){return document.getElementById(i)};
+ if($("nm"))$("nm").oninput=function(){tmp.name=this.value};if($("nt"))$("nt").onchange=function(){tmp.n=+this.value};if($("tg"))$("tg").onchange=function(){tmp.target=+this.value};
+ if($("bt"))$("bt").onchange=function(){tmp.bots=this.checked};if($("cd"))$("cd").oninput=function(){tmp.code=this.value.toUpperCase();this.value=tmp.code};
+ if($("mk"))$("mk").onclick=function(){api("/api/create",{name:tmp.name.trim()||"Player 1",n:tmp.n,bots:tmp.bots,target:tmp.target}).then(enter)};
+ if($("jn"))$("jn").onclick=function(){if(tmp.code.trim().length===4)api("/api/join",{code:tmp.code.trim(),name:tmp.name.trim()||"Player"}).then(enter)};
+ if($("go"))$("go").onclick=function(){act("start")};if($("bid"))$("bid").onclick=function(){act("bid")};if($("pas"))$("pas").onclick=function(){act("pass")};
+ if($("skp"))$("skp").onclick=function(){act("skip")};if($("ag"))$("ag").onclick=function(){act("again")}}
+if(me)poll();else render();
+</script></body></html>
